@@ -95,7 +95,7 @@ Copy `.env.example` to `.env` and configure the following:
 
 ## 🛠️ Automated Testing
 
-This project maintains **90%+ test coverage** across all critical business logic, routers, and database interactions using `pytest` and a dedicated, containerized PostgreSQL test database.
+This project maintains **91%+ test coverage** across all critical business logic, routers, and database interactions using `pytest` and a dedicated, containerized PostgreSQL test database.
 
 ![Test Coverage Report](assets/coverage-report.png)
 
