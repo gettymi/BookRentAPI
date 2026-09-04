@@ -10,6 +10,7 @@ from app.routers.auth import router as auth_router
 from app.routers.rentals import router as rent_router
 from app.models import User,Rental,Book
 from app.core.dependencies import get_db
+from app.core.logger import logger
 from app.core.exceptions import(
     BaseServiceException
 )
