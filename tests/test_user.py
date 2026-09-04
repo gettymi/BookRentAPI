@@ -24,7 +24,7 @@ async def test_create_user_with_used_email(async_client: AsyncClient) -> None:
 
     user_in = {
         "email":"testuser@ex.com",
-        "password":"qwerty12345",
+        "password":"qwerty12345W",
     }
 
     response = await async_client.post("/users/",json=user_in)
