@@ -15,7 +15,10 @@ router = APIRouter()
 @router.post('/',response_model=RentalResponse)
 async def rent_book(
     book_id: int = Query(..., description="The ID of the book to rent", example=1),
-    rental_days: int = Query(gt=0, le=90, description="The ID of the book to rent", example=14),
+    # Range is intentionally NOT constrained here: the 1-90 day limit is a
+    # business rule owned by RentalService, which raises
+    # InvalidRentalDurationException (400) so the rule holds for every caller.
+    rental_days: int = Query(..., description="How many days to rent the book for", example=14),
     session:AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user)
     ):
