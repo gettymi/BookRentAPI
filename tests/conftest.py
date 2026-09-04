@@ -1,3 +1,5 @@
+import os
+
 import pytest_asyncio
 from sqlalchemy.ext.asyncio import create_async_engine,async_sessionmaker,AsyncSession
 from httpx import AsyncClient, ASGITransport
@@ -6,9 +8,15 @@ from app.main import app
 from app.core.database import Base, get_db  
 from app.core.config import settings
 
-TEST_DATABASE_URL = f'postgresql+asyncpg://{settings.DB_USER}:{settings.DB_PASS}@db:5432/bookrentapi_test'
+# The database URL is overridable so the same suite runs in two places:
+# - locally via docker compose, where Postgres is the service named "db"
+# - in CI, where the Postgres service container is reachable on localhost
+TEST_DATABASE_URL = os.getenv(
+    "TEST_DATABASE_URL",
+    f"postgresql+asyncpg://{settings.DB_USER}:{settings.DB_PASS}@db:5432/bookrentapi_test",
+)
 
-test_engine = create_async_engine(TEST_DATABASE_URL,echo=True)
+test_engine = create_async_engine(TEST_DATABASE_URL, echo=False)
 
 TestingSessionLocal = async_sessionmaker(test_engine,class_=AsyncSession, expire_on_commit=False)
 
