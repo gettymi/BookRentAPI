@@ -38,7 +38,9 @@ async def get_current_user(
     try:
         payload = jwt.decode(token, settings.SECRET_KEY, algorithms=settings.ALGORITHM)
         email = payload.get('sub')
-        if not email:
+        # Only access tokens open protected endpoints. A refresh token lives
+        # for days, so accepting it here would make every session 7 days long.
+        if not email or payload.get('type') != 'access':
             raise credentials_exception
         user = await UserService.find_user(session, email)
 
