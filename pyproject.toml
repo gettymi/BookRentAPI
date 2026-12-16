@@ -1,0 +1,5 @@
+[tool.coverage.run]
+source = ["app"]
+# SQLAlchemy async runs on greenlets; without this, code after an await
+# is reported as not covered (about 74% instead of 91%).
+concurrency = ["greenlet", "thread"]

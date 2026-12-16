@@ -9,31 +9,39 @@ from app.schemas.rental import RentalCreate, RentalResponse
 from app.schemas.pagination import PaginatedResponse
 from app.core.dependencies import get_current_admin_user, get_current_user
 from app.models.user import User
+from redis.asyncio import Redis
+from app.core.redis import get_redis, invalidate_catalog
 
 router = APIRouter()
 
 @router.post('/',response_model=RentalResponse)
 async def rent_book(
-    book_id: int = Query(..., description="The ID of the book to rent", example=1),
+    book_id: int = Query(..., description="The ID of the book to rent", examples=[1]),
     # Range is intentionally NOT constrained here: the 1-90 day limit is a
     # business rule owned by RentalService, which raises
     # InvalidRentalDurationException (400) so the rule holds for every caller.
-    rental_days: int = Query(..., description="How many days to rent the book for", example=14),
+    rental_days: int = Query(..., description="How many days to rent the book for", examples=[14]),
     session:AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(get_current_user),
+    redis: Redis = Depends(get_redis),
     ):
     """
     Creates a new active rental for the current authenticated user.
     
     - **book_id**: The ID of the book to rent. Must be currently available.
-    - **rental_days**: How long you want to keep the book (max 60 days).
+    - **rental_days**: How long you want to keep the book (1-90 days).
     """
     
-    return await RentalService.rent_book(book_id=book_id,rental_days=rental_days,session=session,current_user=current_user)
+    rental = await RentalService.rent_book(book_id=book_id,rental_days=rental_days,session=session,current_user=current_user)
+    # The catalog shows available_count, so a rental makes cached pages stale.
+    await invalidate_catalog(redis)
+    return rental
 
 @router.post('/{rental_id}/return', response_model=RentalResponse)
-async def return_book(rental_id: int, is_damaged: bool = False, session:AsyncSession = Depends(get_db), current_user: User = Depends(get_current_user)):
-    return await RentalService.return_book(rental_id=rental_id,is_damaged=is_damaged,session=session,current_user=current_user)
+async def return_book(rental_id: int, is_damaged: bool = False, session:AsyncSession = Depends(get_db), current_user: User = Depends(get_current_user), redis: Redis = Depends(get_redis)):
+    rental = await RentalService.return_book(rental_id=rental_id,is_damaged=is_damaged,session=session,current_user=current_user)
+    await invalidate_catalog(redis)
+    return rental
 
 @router.get('/me', response_model=PaginatedResponse[RentalResponse])
 async def user_rents(status:str | None = None, end_date: datetime |None = None, start_date: datetime | None = None, size:int = 20, page:int = 1, session:AsyncSession = Depends(get_db), current_user: User = Depends(get_current_user)):

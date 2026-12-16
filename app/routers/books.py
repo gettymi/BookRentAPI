@@ -13,7 +13,7 @@ from app.models.book import Book
 from app.core.database import get_db
 from app.services.book_service import BookService
 from app.core.dependencies import get_current_admin_user
-from app.core.redis import get_redis
+from app.core.redis import get_redis, invalidate_catalog
 
 router = APIRouter()
 
@@ -47,9 +47,7 @@ async def create_book(
 ):
     new_book = await BookService.create_book(session, book_in)
 
-    redis_keys = await redis.keys("books:*")
-    if redis_keys:
-        await redis.delete(*redis_keys)
+    await invalidate_catalog(redis)
 
     return new_book
 
@@ -71,9 +69,7 @@ async def update_book(
 ):  
     updated_book = await BookService.update_book(session,book_id,book_in)
 
-    redis_keys = await redis.keys("books:*")
-    if redis_keys:
-        await redis.delete(*redis_keys)
+    await invalidate_catalog(redis)
 
     return updated_book
 
@@ -85,9 +81,7 @@ async def delete_book(
         redis: Redis = Depends(get_redis)
 ):  
     deleted_book = await BookService.delete_book(session,book_id)
-    redis_keys = await redis.keys("books:*")    
-    if redis_keys:
-        await redis.delete(*redis_keys)
+    await invalidate_catalog(redis)
     return None
  
     

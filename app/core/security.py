@@ -36,7 +36,11 @@ def get_password_hash(password: str) -> str:
     hashed_password = bcrypt.hashpw(password_in_bytes, salt).decode('utf-8')
     return hashed_password
 
-def create_token(subject: Union[str, Any], expires_delta: timedelta = None) -> str:
+def create_token(
+    subject: Union[str, Any],
+    expires_delta: timedelta | None = None,
+    token_type: str = "access",
+) -> str:
     """
     Generates a JSON Web Token (JWT) for user authentication.
 
@@ -47,6 +51,8 @@ def create_token(subject: Union[str, Any], expires_delta: timedelta = None) -> s
     Args:
         subject (Union[str, Any]): The identifier to embed in the token (typically user ID).
         expires_delta (timedelta, optional): Custom expiration duration. Defaults to None.
+        token_type (str): "access" or "refresh". Stored in the "type" claim so a
+            long-lived refresh token can never be used as an access token.
 
     Returns:
         str: The encoded JWT as a string.
@@ -56,7 +62,7 @@ def create_token(subject: Union[str, Any], expires_delta: timedelta = None) -> s
     else:
         expire = datetime.now(timezone.utc) + timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
     
-    to_encode = {"exp": expire, "sub": str(subject)}
+    to_encode = {"exp": expire, "sub": str(subject), "type": token_type}
     
     encoded_jwt = jwt.encode(to_encode, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
     return encoded_jwt
